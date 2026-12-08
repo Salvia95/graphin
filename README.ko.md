@@ -97,11 +97,13 @@ Django, 어휘 인덱스만 사용(임베딩 모델 없음). 에이전트가 묻
 | `search_keyword` | 정확한 텍스트(메시지·키·상수) 찾기, 그리고 각 매칭이 속한 단위. |
 | `explore_graph` | 한 단위를 누가 호출·참조하고 무엇에 의존하는지, confidence와 함께. |
 | `read_code` | 한 단위, 여러 단위, 또는 줄 범위 읽기 — 실수로 파일 통째를 읽지 않습니다. |
+| `git_status` · `git_changes` · `git_history` | 지금 어디인지, 무엇이 바뀌었는지(바뀐 줄을 가진 단위까지), 한 단위가 어떻게 지금 모양이 됐는지 — 읽기 전용 git, `gh`가 있으면 PR까지. |
 | `bootstrap_workspace` · `diagnose_index` · `index_scope` | 인덱스 시작, 상태 점검, 색인 범위 확인·변경. |
 | `wiki_*` | `docs/wiki` 위의 선택형 지식 계층([graphin-guide](#선택-graphin-guide) 참고). |
 
 탐색 도구는 id뿐 아니라 이름(`cancelOrder`, `OrderService.cancel`, `src/order.py:120`)도 받고,
 `detail="full"`을 주면 시그니처·호출 위치·호출자를 같은 응답에 담아 줍니다.
+`read_code`와 `search_keyword`는 `ref`를 받아 다른 브랜치·커밋·태그를 읽습니다.
 모든 파라미터는 코드에서 생성한 **[도구 레퍼런스](docs/tools.md)**에 있습니다.
 
 ## 동작 원리

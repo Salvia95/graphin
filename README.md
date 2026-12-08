@@ -104,12 +104,14 @@ One call, and the next step — "what would changing it break?" — is
 | `search_keyword` | Find exact text — messages, keys, constants — and the unit each match is in. |
 | `explore_graph` | Who calls or references a unit, and what it depends on, with confidence scores. |
 | `read_code` | Read one unit, several in one call, or a line range — never a whole file by accident. |
+| `git_status` · `git_changes` · `git_history` | Where you are, what changed (with the units that own the changed lines), and how a unit got this way — read-only git, with `gh` for pull requests when it is installed. |
 | `bootstrap_workspace` · `diagnose_index` · `index_scope` | Start the index, check its health, see and change what it covers. |
 | `wiki_*` | The optional knowledge layer over `docs/wiki` (see [graphin-guide](#optional-graphin-guide)). |
 
 Navigation tools accept plain names (`cancelOrder`, `OrderService.cancel`,
 `src/order.py:120`) as well as ids, and take `detail="full"` to return
 signatures, call sites and callers in the same response.
+`read_code` and `search_keyword` take `ref` to read another branch, commit or tag.
 Every parameter is in the generated **[tool reference](docs/tools.md)**.
 
 ## How it works

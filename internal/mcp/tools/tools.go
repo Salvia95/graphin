@@ -68,6 +68,7 @@ func Register(reg *mcp.Registry, ws *workspace.Workspace) {
 				"type": "string", "description": "Only paths containing this.",
 			},
 			"top_k": map[string]any{"type": "integer", "default": 5, "maximum": 20, "description": "Max files (max 20)."},
+			"ref":   map[string]any{"type": "string", "description": descGitRef},
 			"context": map[string]any{
 				"type": "integer", "default": 0, "minimum": 0, "maximum": keywordMaxContext,
 				"description": descSearchKeywordContext,
@@ -124,6 +125,7 @@ func Register(reg *mcp.Registry, ws *workspace.Workspace) {
 				"type":        "string",
 				"description": fmt.Sprintf("\"a-b\" file lines of one unit, at most %d.", workspace.MaxRangeLines),
 			},
+			"ref": map[string]any{"type": "string", "description": descGitRef},
 			"detail": map[string]any{
 				"type": "string", "enum": []string{detailCode, detailFull}, "default": detailCode,
 				"description": descReadDetail,
@@ -131,6 +133,8 @@ func Register(reg *mcp.Registry, ws *workspace.Workspace) {
 		}, nil),
 		Handler: readCodeHandler(ws),
 	})
+
+	registerGit(reg, ws)
 
 	reg.Register(&mcp.Tool{
 		Name:     "diagnose_index",
@@ -510,8 +514,9 @@ func keywordHandler(ws *workspace.Workspace) mcp.ToolHandler {
 		TopK    int    `json:"top_k"`
 		Context *int   `json:"context"`
 		Detail  string `json:"detail"`
+		Ref     string `json:"ref"`
 	}
-	return func(_ context.Context, raw json.RawMessage) (string, bool) {
+	return func(ctx context.Context, raw json.RawMessage) (string, bool) {
 		var a args
 		if err := json.Unmarshal(raw, &a); err != nil || strings.TrimSpace(a.Pattern) == "" {
 			st := ws.FSM.Status()
@@ -544,6 +549,13 @@ func keywordHandler(ws *workspace.Workspace) mcp.ToolHandler {
 			st := ws.FSM.Status()
 			return mcp.ErrorXML(mcp.ErrInternal,
 				fmt.Sprintf("context must be between 0 and %d", keywordMaxContext), &st), true
+		}
+		if ref := strings.TrimSpace(a.Ref); ref != "" {
+			if ctxLines > 0 || full {
+				st := ws.FSM.Status()
+				return mcp.ErrorXML(mcp.ErrInternal, "context and detail=full are not available with ref", &st), true
+			}
+			return keywordAtRef(ctx, ws, ref, a.Pattern, a.Regex, strings.TrimSpace(a.Path), a.TopK)
 		}
 		opts, err := keyword.Compile(a.Pattern, a.Regex)
 		if err != nil {
@@ -767,13 +779,27 @@ func readCodeHandler(ws *workspace.Workspace) mcp.ToolHandler {
 		NodeIDs []string `json:"node_ids"`
 		Lines   string   `json:"lines"`
 		Detail  string   `json:"detail"`
+		Ref     string   `json:"ref"`
 	}
 	return func(ctx context.Context, raw json.RawMessage) (string, bool) {
+		var a args
+		_ = json.Unmarshal(raw, &a)
+		// A ref reads git objects, not the index, so it answers before (and
+		// without) a bootstrap.
+		if ref := strings.TrimSpace(a.Ref); ref != "" {
+			st := ws.FSM.Status()
+			one, msg := pickRef(a.Symbol, a.NodeID)
+			if msg != "" {
+				return mcp.ErrorXML(mcp.ErrInternal, msg, &st), true
+			}
+			if one == "" || len(a.Symbols) > 0 || len(a.NodeIDs) > 0 {
+				return mcp.ErrorXML(mcp.ErrInternal, "with ref, pass one path in symbol", &st), true
+			}
+			return readAtRef(ctx, ws, ref, one, a.Lines)
+		}
 		if !ensureBootstrapped(ctx, ws) {
 			return notBootstrapped(ws), true
 		}
-		var a args
-		_ = json.Unmarshal(raw, &a)
 
 		st := ws.FSM.Status()
 		one, msg := pickRef(a.Symbol, a.NodeID)

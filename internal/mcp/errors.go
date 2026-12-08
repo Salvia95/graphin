@@ -18,6 +18,11 @@ const (
 	// ErrAmbiguousRef: a name given in place of a node id matched several
 	// units. The response lists them; the server does not pick one.
 	ErrAmbiguousRef = "AMBIGUOUS_REF"
+	// ErrGitUnavailable: git is not installed, or the workspace is not in a
+	// git repository. The git tools and the ref parameters cannot answer.
+	ErrGitUnavailable = "GIT_UNAVAILABLE"
+	// ErrBadRef: a ref or range that does not name a commit here.
+	ErrBadRef = "BAD_REF"
 	// ErrInternal covers unexpected failures outside the five spec codes.
 	ErrInternal = "INTERNAL"
 )

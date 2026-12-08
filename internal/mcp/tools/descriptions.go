@@ -55,3 +55,22 @@ Input: symbol = a name, Type.method, file path, path:line (the unit enclosing it
 Returns the source with its file and line range; units that did not fit are listed to request again. detail="full" adds callers and callees.`
 
 const descReadDetail = `code (default) | full.`
+
+// The git tools. Same rules as above: purpose, when to use something else,
+// input, what comes back; no other graphin tool named. They are loaded up
+// front with the navigation tools, so they are paid for on every turn too
+// (TestGitDescriptionsStandAlone keeps them small).
+
+const descGitStatus = `Where the repository stands: branch, HEAD, upstream ahead/behind, default branch and merge-base, staged/unstaged/untracked files, worktrees (which one is indexed), and the current branch's pull request with its checks.
+Use it instead of git status, git worktree list or gh pr view. Pass worktree=<path> to also list the files where answers from the index may not match that worktree.
+Returns one <git_status> element; parts that need GitHub and could not be fetched are marked <degraded>.`
+
+const descGitChanges = `What changed between two points, as files and as the units (functions, classes, sections) the changed lines belong to — so the next step can follow those units' callers.
+Use it instead of git diff, git show --stat or gh pr diff. Default: this branch's working tree (uncommitted and untracked included) against its merge-base with the default branch. Or pass base/head refs, one commit, or a pull request number.
+Returns files with status and line counts, with changed units when the head is the checked-out tree; detail="patch" adds the diff of the files under path.`
+
+const descGitHistory = `How code got its current shape: the commits that touched one unit's lines, a file or a directory, newest first, each with date, author, subject and pull request.
+Use it instead of git log, git blame or gh pr list. Input: symbol = a name, Type.method or path:line (the unit's own lines are traced), or path; optional range (a..b), since, text (commits that added or removed it).
+Returns up to limit commits (default 10); detail="full" adds each message body, the files it changed, and pull request descriptions.`
+
+const descGitRef = `Branch, tag or commit to read instead of the working tree.`
