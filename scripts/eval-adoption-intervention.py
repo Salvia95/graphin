@@ -249,9 +249,6 @@ def _subseq(need, have):
     return all(any(x == y for y in it) for x in need)
 
 
-BARE_COMMA_COST = re.compile(r"(?<![\d,]),(?=\s*(?:bytes|B\b))")
-
-
 def investigator_stopped(stream_path):
     """True when a delegated investigator was stopped, not completed. From
     CLI 2.1.337 the Agent tool runs subagents in the background; a main
@@ -830,12 +827,6 @@ def score(args):
                    and "Async agent launched" not in str(e["result"])]
         reports += investigator_reports(os.path.join(out, "sessions", r["tag"]))
         final = "\n\n".join(reports + [res.get("result") or ""])
-        # rag.grade (protected) reads the first `[\d,]+ bytes|B` as the
-        # report's own cost and int()s it; code quoted in a report —
-        # `store(key, bytes)` — gives it a bare "," and a crash
-        # (2026-12-07). A zero-width space after such a comma breaks that
-        # one match and changes nothing a reader or another check sees.
-        final = BARE_COMMA_COST.sub(",\u200b", final)
         retrieved = [e for e in main + sub if e["name"] != "Agent"]
         m = rag.behavior_metrics(retrieved)
         g = rag.grade(tasks[r["task"]], expected[r["task"]], final, m, files,

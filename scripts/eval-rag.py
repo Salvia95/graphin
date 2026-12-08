@@ -1372,7 +1372,9 @@ def grade(task, exp, final_text, metrics, files, seen=""):
         g["verdict"] = "invented"
 
     # The agent's own Cost section, checked against what it actually spent.
-    m = re.search(r"([\d,]+)\s*(?:bytes|B\b)|(~?\d+(?:\.\d+)?)\s*KB", final_text)
+    # A number must start with a digit: `[\d,]+` alone matched the bare ","
+    # of quoted code such as `store(key, bytes)` and crashed on int("").
+    m = re.search(r"(\d[\d,]*)\s*(?:bytes|B\b)|(~?\d+(?:\.\d+)?)\s*KB", final_text)
     if m:
         rep = int(m.group(1).replace(",", "")) if m.group(1) else \
             int(float(m.group(2).lstrip("~")) * 1024)

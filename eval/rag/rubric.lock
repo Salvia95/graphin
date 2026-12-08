@@ -1,9 +1,9 @@
 {
   "policy": "Changes to these files require the repository owner's explicit approval. Regenerate only via `scripts/eval-rag.py lock --approved-by <owner>` after that approval, and carry a `Rag-Bench-Approved-By:` trailer on the commit.",
   "approved_by": "salvia95",
-  "date": "2026-11-24",
+  "date": "2026-12-08",
   "files": {
-    "scripts/eval-rag.py": "b8b66d6a4c83c60e49292b82bcc9f248dfabe6ebed4dd0eeb615de86fb1fde3f",
+    "scripts/eval-rag.py": "f4c2e1470df837ed732d82b52939814d4b6eaa72da0e91547ffe5f71526a89b4",
     "eval/rag/tasks.jsonl": "09736d58774e7f4604dc67cec791df0eeeadb16c7338202c31491b6b3f1bc7de",
     "eval/rag/expected.jsonl": "d7ee79724716819cb42dcc4c7b711a177c061cb6cee0eeed54f752b1f164e932",
     "eval/rag-hard/tasks.jsonl": "418190eb4d4ce7b4cc91b941ed58a9ee2dd2f9dfe6efbf876af35e01ba2afb0f",
