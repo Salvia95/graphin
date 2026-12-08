@@ -82,6 +82,12 @@ type Server struct {
 	version string
 	calls   sync.WaitGroup // in-flight tools/call goroutines
 
+	// instructions is the handshake's optional guidance text. Empty — the
+	// production default — sends no field at all. Claude Code puts it in the
+	// main session only, never in a subagent (docs/adoption-intervention-bench-design.md §0),
+	// so it is a channel to the session that delegates, not to the delegate.
+	instructions string
+
 	mu       sync.Mutex
 	inflight map[string]*inflightCall // by request id, for cancellation
 }
@@ -95,6 +101,19 @@ type inflightCall struct {
 func NewServer(in io.Reader, out io.Writer, reg *Registry, version string, lg *obs.Logger) *Server {
 	return &Server{in: in, w: &writer{out: out}, reg: reg, log: lg, version: version,
 		inflight: map[string]*inflightCall{}}
+}
+
+// SetInstructions sets the guidance text the handshake carries. Call before
+// Serve; empty removes the field.
+func (s *Server) SetInstructions(text string) { s.instructions = text }
+
+// withInstructions adds the instructions field when there is one. Both eras
+// define it (InitializeResult since 2025-03-26, DiscoverResult in 2026-07-28).
+func (s *Server) withInstructions(result map[string]any) map[string]any {
+	if s.instructions != "" {
+		result["instructions"] = s.instructions
+	}
+	return result
 }
 
 // Serve reads newline-delimited JSON-RPC messages until EOF or ctx cancel.
@@ -176,20 +195,20 @@ func (s *Server) dispatch(ctx context.Context, req *request) {
 		// Legacy handshake, always answered in the legacy envelope: a modern
 		// client has no reason to send it, and a legacy client must not be
 		// handed fields its revision does not define.
-		s.reply(req, meta{}, map[string]any{
+		s.reply(req, meta{}, s.withInstructions(map[string]any{
 			"protocolVersion": negotiate(req.Params),
 			"capabilities":    capabilities(),
 			"serverInfo":      map[string]any{"name": serverName, "version": s.version},
-		})
+		}))
 	case "server/discover":
 		// Modern discovery (2026-07-28 §Discovery: servers MUST implement it).
 		// It doubles as the stdio backward-compatibility probe, so a client
 		// that sends it without `_meta` still gets the modern answer — what it
 		// gets back is precisely what tells it which era this process is.
-		s.reply(req, modern(), cacheable(map[string]any{
+		s.reply(req, modern(), cacheable(s.withInstructions(map[string]any{
 			"supportedVersions": modernVersions,
 			"capabilities":      capabilities(),
-		}))
+		})))
 	case "notifications/initialized":
 		// notification: no response
 	case "notifications/cancelled":

@@ -25,15 +25,18 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return runReport(args[1:], stdout, stderr)
 	case "prune":
 		return runPrune(args[1:], stdout, stderr)
+	case "nudge":
+		return runNudge(args[1:], stdin, stdout, stderr)
 	default:
-		fmt.Fprintf(stderr, "graphin usage: unknown verb %q (ingest | report | prune)\n", args[0])
+		fmt.Fprintf(stderr, "graphin usage: unknown verb %q (ingest | report | prune | nudge)\n", args[0])
 		return 2
 	}
 }
 
 const usageLine = `usage: graphin usage ingest
        graphin usage report [--log <dir|file>] [--since <YYYY-MM-DD|72h>] [--json] [--top N]
-       graphin usage prune --before <YYYY-MM-DD|72h> [--log <dir>] [--dry-run]`
+       graphin usage prune --before <YYYY-MM-DD|72h> [--log <dir>] [--dry-run]
+       graphin usage nudge [--mode nudge|strict] [--cap N] [--core-file F] [--state-dir D]  (PreToolUse hook)`
 
 func runReport(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("usage report", flag.ContinueOnError)

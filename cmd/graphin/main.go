@@ -93,6 +93,9 @@ func main() {
 		defaultDetail = flag.String("default-detail", def.DefaultDetail,
 			"detail the navigation tools answer with when a call names none: empty keeps each tool's "+
 				"id-only default, full makes chained answers the default (for the tool-contract eval)")
+		instructionsFile = flag.String("instructions-file", "",
+			"file whose text the MCP handshake sends as server instructions (empty = none). "+
+				"Reaches the main session only, not subagents; for the adoption-intervention eval")
 		verbose = flag.Bool("verbose", false, "mirror JSONL logs to stderr")
 	)
 	flag.Parse()
@@ -102,6 +105,14 @@ func main() {
 	}
 	if *defaultDetail != "" && *defaultDetail != "full" {
 		fatalf("--default-detail must be empty or full, got %q", *defaultDetail)
+	}
+	var instructions string
+	if *instructionsFile != "" {
+		b, err := os.ReadFile(*instructionsFile)
+		if err != nil {
+			fatalf("read --instructions-file: %v", err)
+		}
+		instructions = strings.TrimSpace(string(b))
 	}
 	abs, err := filepath.Abs(*root)
 	if err != nil {
@@ -165,6 +176,7 @@ func main() {
 	go ws.EnsureBootstrapped(context.Background(), "startup")
 
 	srv := mcp.NewServer(os.Stdin, os.Stdout, reg, ver, lg)
+	srv.SetInstructions(instructions)
 	if err := srv.Serve(context.Background()); err != nil && err != context.Canceled {
 		lg.Event("serve_error", map[string]any{"error": err.Error()})
 		os.Exit(1)

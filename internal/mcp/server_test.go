@@ -535,3 +535,47 @@ func TestToolsListMarksDeferredTools(t *testing.T) {
 		t.Fatalf("a deferred tool must carry anthropic/alwaysLoad=false: %v", tools[1])
 	}
 }
+
+// Server instructions ride both handshakes when set and are absent when not:
+// production sends none, and a client must not see an empty field.
+func TestInstructionsInHandshake(t *testing.T) {
+	handshake := func(text string) (initRes, discRes map[string]any) {
+		in := strings.NewReader(
+			`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}` + "\n" +
+				`{"jsonrpc":"2.0","id":2,"method":"server/discover"}` + "\n")
+		var out bytes.Buffer
+		srv := NewServer(in, &out, NewRegistry(), "test", obs.Nop())
+		srv.SetInstructions(text)
+		if err := srv.Serve(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		for _, line := range bytes.Split(bytes.TrimSpace(out.Bytes()), []byte("\n")) {
+			var msg struct {
+				ID     int            `json:"id"`
+				Result map[string]any `json:"result"`
+			}
+			if err := json.Unmarshal(line, &msg); err != nil {
+				t.Fatalf("non-JSON bytes on transport: %q", line)
+			}
+			if msg.ID == 1 {
+				initRes = msg.Result
+			} else {
+				discRes = msg.Result
+			}
+		}
+		return initRes, discRes
+	}
+
+	initRes, discRes := handshake("use graphin first")
+	for name, res := range map[string]map[string]any{"initialize": initRes, "server/discover": discRes} {
+		if res["instructions"] != "use graphin first" {
+			t.Errorf("%s: instructions = %v, want the set text", name, res["instructions"])
+		}
+	}
+	initRes, discRes = handshake("")
+	for name, res := range map[string]map[string]any{"initialize": initRes, "server/discover": discRes} {
+		if _, ok := res["instructions"]; ok {
+			t.Errorf("%s: instructions present with none set", name)
+		}
+	}
+}
