@@ -16,8 +16,8 @@ import (
 // TestToolReferenceUpToDate -update` rewrites it.
 
 // referenceGroups orders the reference the way a reader looks for a tool:
-// what an agent navigates with first, then what keeps the index healthy, then
-// the knowledge layer. A tool missing from every group lands in "Other", so a
+// what an agent navigates with first, then git history and changes, then what
+// keeps the index healthy, then the knowledge layer. A tool missing from every group lands in "Other", so a
 // new tool can never silently drop out of the document.
 var referenceGroups = []struct {
 	title, blurb string
@@ -25,6 +25,8 @@ var referenceGroups = []struct {
 }{
 	{"Navigation", "What an agent uses to find, trace and read code.",
 		[]string{"search_hybrid", "search_keyword", "explore_graph", "read_code"}},
+	{"Git", "Read-only history and changes: where you are, what changed and the units that own it, how a unit got its shape. Pull requests come from `gh` when it is installed and signed in.",
+		[]string{"git_status", "git_changes", "git_history"}},
 	{"Index", "Starting, inspecting and scoping the index.",
 		[]string{"bootstrap_workspace", "diagnose_index", "index_scope", "run_local_benchmark"}},
 	{"Knowledge layer", "Knowledge sets over `docs/wiki` (see the graphin-guide `knowledge` skill).",

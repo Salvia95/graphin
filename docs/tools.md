@@ -10,6 +10,7 @@ Errors come back as `<error code="…">` in the result: `NODE_NOT_FOUND` (with s
 | Group | Tools |
 |---|---|
 | Navigation | [`search_hybrid`](#search_hybrid) · [`search_keyword`](#search_keyword) · [`explore_graph`](#explore_graph) · [`read_code`](#read_code) |
+| Git | [`git_status`](#git_status) · [`git_changes`](#git_changes) · [`git_history`](#git_history) |
 | Index | [`bootstrap_workspace`](#bootstrap_workspace) · [`diagnose_index`](#diagnose_index) · [`index_scope`](#index_scope) · [`run_local_benchmark`](#run_local_benchmark) |
 | Knowledge layer | [`wiki_preflight`](#wiki_preflight) · [`wiki_resolve`](#wiki_resolve) · [`wiki_propose`](#wiki_propose) · [`wiki_write_set`](#wiki_write_set) · [`wiki_edit_set`](#wiki_edit_set) |
 
@@ -50,6 +51,7 @@ Returns files ranked by match count, each matched line with its line number and 
 | `context` | integer |  | `0` | Lines around each match, 0-5 (default 0). (minimum 0, maximum 5) |
 | `detail` | string |  | `ids` | ids (default) \| full. One of: `ids`, `full`. |
 | `path` | string |  |  | Only paths containing this. |
+| `ref` | string |  |  | Branch, tag or commit to read instead of the working tree. |
 | `regex` | boolean |  | `false` | Treat pattern as RE2. |
 | `top_k` | integer |  | `5` | Max files (max 20). (maximum 20) |
 
@@ -88,8 +90,60 @@ Returns the source with its file and line range; units that did not fit are list
 | `lines` | string |  |  | "a-b" file lines of one unit, at most 200. |
 | `node_id` | string |  |  | Alias of symbol. |
 | `node_ids` | string[] |  |  | Alias of symbols. (maxItems 20) |
+| `ref` | string |  |  | Branch, tag or commit to read instead of the working tree. |
 | `symbol` | string |  |  | Name, Type.method, path, or path:line. |
 | `symbols` | string[] |  |  | Up to 20 units, in order. (maxItems 20) |
+
+## Git
+
+Read-only history and changes: where you are, what changed and the units that own it, how a unit got its shape. Pull requests come from `gh` when it is installed and signed in.
+
+### git_status
+
+Where the repository stands: branch, HEAD, upstream ahead/behind, default branch and merge-base, staged/unstaged/untracked files, worktrees (which one is indexed), and the current branch's pull request with its checks.
+
+Use it instead of git status, git worktree list or gh pr view. Pass worktree=<path> to also list the files where answers from the index may not match that worktree.
+
+Returns one <git_status> element; parts that need GitHub and could not be fetched are marked <degraded>.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `worktree` | string |  |  | A worktree path; default the indexed one. |
+
+### git_changes
+
+What changed between two points, as files and as the units (functions, classes, sections) the changed lines belong to — so the next step can follow those units' callers.
+
+Use it instead of git diff, git show --stat or gh pr diff. Default: this branch's working tree (uncommitted and untracked included) against its merge-base with the default branch. Or pass base/head refs, one commit, or a pull request number.
+
+Returns files with status and line counts, with changed units when the head is the checked-out tree; detail="patch" adds the diff of the files under path.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `base` | string |  |  | Ref to compare from; default the merge-base with the default branch. |
+| `commit` | string |  |  | One commit's own changes. |
+| `detail` | string |  | `files` | files (default) \| patch. One of: `files`, `patch`. |
+| `head` | string |  |  | Ref to compare to; default the working tree. |
+| `path` | string |  |  | Only this file or directory. |
+| `pr` | integer |  |  | Pull request number. |
+
+### git_history
+
+How code got its current shape: the commits that touched one unit's lines, a file or a directory, newest first, each with date, author, subject and pull request.
+
+Use it instead of git log, git blame or gh pr list. Input: symbol = a name, Type.method or path:line (the unit's own lines are traced), or path; optional range (a..b), since, text (commits that added or removed it).
+
+Returns up to limit commits (default 10); detail="full" adds each message body, the files it changed, and pull request descriptions.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `detail` | string |  | `ids` | ids (default) \| full. One of: `ids`, `full`. |
+| `limit` | integer |  | `10` | Max commits (max 50). (maximum 50) |
+| `path` | string |  |  | File or directory. |
+| `range` | string |  |  | a..b |
+| `since` | string |  |  | Date or age, e.g. 2026-11-01 or "2 weeks ago". |
+| `symbol` | string |  |  | Name, Type.method, path, or path:line. |
+| `text` | string |  |  | Commits that added or removed this text. |
 
 ## Index
 
