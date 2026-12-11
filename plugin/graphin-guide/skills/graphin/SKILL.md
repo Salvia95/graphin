@@ -26,7 +26,9 @@ file. Route each question by its shape and pass results between the two.
 
 Do not explore with a shell. Use Grep instead of `rg`/`grep`, Glob instead of
 `find`/`fd`/`ls`, Read instead of `cat`/`head`/`sed -n`, and graphin's git tools
-instead of `git`/`gh`. Keep Bash for running builds, tests and the app.
+instead of `git`/`gh`. Keep Bash for running builds, tests and the app. If this
+session has no Grep or Glob tool, run `rg` or `fd` through Bash for those
+text and file questions only; git questions still go to the git tools.
 
 ## Which tool for which question
 
@@ -83,15 +85,18 @@ instead of `git`/`gh`. Keep Bash for running builds, tests and the app.
 - `detail="full"` adds what you would otherwise fetch next — signatures,
   snippets, the top result's body and callers, the line of each call — at
   about three times the bytes. Use it when you will follow up at once.
-- `min_confidence`: lower to about `0.75` for impact analysis and verify the
-  edges you rely on; raise toward `0.95` on a node with too many edges.
+- Edges at `0.80` are same-name guesses with no import or scope behind them,
+  and often wrong. `min_confidence=0.75` shows them: use it only when the
+  default shows too few callers, and read the call line of each `0.80` edge
+  before you rely on it. For completeness, Grep the name instead. Raise
+  toward `0.95` on a node with too many edges.
 
 ## The git tools
 
 | Tool | Returns | Parameters |
 |---|---|---|
-| `git_status` | Branch, HEAD, upstream ahead/behind, default branch and merge-base, staged/unstaged/untracked files, worktrees, files where the index may differ from a worktree, the current branch's PR and its checks | `worktree` (path; default the workspace) |
-| `git_changes` | Changed files with status and line counts, and the changed units with ids (when the head is the working tree); hunks with `detail="patch"` | `base` (default: merge-base with the default branch). `head` (default: working tree, uncommitted and untracked included). `commit`, or `pr`, instead of a base/head pair. `path`. `detail`: `files` \| `patch` |
+| `git_status` | Branch, HEAD, upstream ahead/behind, default branch and merge-base, staged/unstaged/untracked files, worktrees, files where the index may differ from a worktree, the current branch's PR and its checks | `worktree` (path; default the workspace). `all_worktrees` (list every worktree, not only the indexed one) |
+| `git_changes` | Changed files with status and line counts, and the changed units with ids (for files whose copy at the head matches the working tree); hunks with `detail="patch"` | `base` (default: merge-base with the default branch). `head` (default: working tree, uncommitted and untracked included). `commit`, or `pr`, instead of a base/head pair. `path`. `detail`: `files` \| `patch` |
 | `git_history` | Commits with date, author, subject and PR, newest first | `symbol` (the history of that unit's lines) or `path`. `range` (`a..b`). `since`. `text` (commits that added or removed it). `limit` (10, max 50). `detail`: `ids` \| `full` (message, files, PR body) |
 
 - Review a change with `git_changes` first (files and units), then
@@ -138,7 +143,9 @@ instead of `git`/`gh`. Keep Bash for running builds, tests and the app.
   Go and Markdown. Other files are text nodes without edges.
 - Edges are missing for dynamic dispatch, reflection, string-built calls,
   functions passed as values (callbacks, handler registration, wrapper
-  arguments) and imports that could not be resolved. Grep for those.
+  arguments), calls inside anonymous callbacks such as test blocks
+  (`describe`/`it`), calls at module top level, and imports that could not be
+  resolved. Type and value references are only partly edges. Grep for those.
 - Each markdown heading is a section node (`path/to/doc.md#slug`).
 - The index follows the workspace's working tree. For another worktree,
   `git_status(worktree=…)` lists the files whose answers may differ: read and
@@ -150,7 +157,7 @@ instead of `git`/`gh`. Keep Bash for running builds, tests and the app.
 
 ## Don't
 
-- Don't explore with a shell.
+- Don't explore with a shell while Grep, Glob and Read are available.
 - Don't use `read_code` to read whole code files; use Read.
 - Don't lower `min_confidence` by default.
 - Don't call `bootstrap_workspace` to speed things up.
@@ -160,9 +167,9 @@ instead of `git`/`gh`. Keep Bash for running builds, tests and the app.
 
 - **Every place a string occurs** → Grep. **Who owns it** →
   `search_keyword("…")`.
-- **What breaks if I change X** → `explore_graph(X, direction="used_by",
-  min_confidence=0.75)` → `read_code` the callers that matter → Grep `X` for
-  callers the graph cannot see.
+- **What breaks if I change X** → `explore_graph(X, direction="used_by")` →
+  `read_code` the callers that matter → Grep `X` for callers the graph cannot
+  see.
 - **What does this line belong to and who reaches it** →
   `explore_graph("path/to/file.go:120", direction="used_by")`.
 - **Review this branch** → `git_changes()` → `explore_graph` the changed units
