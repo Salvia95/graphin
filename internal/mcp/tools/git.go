@@ -79,7 +79,8 @@ func degraded(sb *strings.Builder, what, reason string) {
 
 func gitStatusHandler(ws *workspace.Workspace) mcp.ToolHandler {
 	type args struct {
-		Worktree string `json:"worktree"`
+		Worktree     string `json:"worktree"`
+		AllWorktrees bool   `json:"all_worktrees"`
 	}
 	return func(ctx context.Context, raw json.RawMessage) (string, bool) {
 		var a args
@@ -156,10 +157,23 @@ func gitStatusHandler(ws *workspace.Workspace) mcp.ToolHandler {
 		writePathList(&sb, "conflicts", st.Conflicts)
 
 		if len(wts) > 0 {
+			// A repository with dozens of worktrees would spend kilobytes on
+			// them every call: by default list only the indexed worktree and
+			// the one asked about, and say how many were left out.
+			shown := wts
+			if !a.AllWorktrees && len(wts) > 1 {
+				shown = nil
+				for _, wt := range wts {
+					c := filepath.Clean(wt.Path)
+					if c == filepath.Clean(top) || (target != "" && c == filepath.Clean(target)) {
+						shown = append(shown, wt)
+					}
+				}
+			}
 			fmt.Fprintf(&sb, "\n  <worktrees count=\"%d\">", len(wts))
-			for i, wt := range wts {
+			for i, wt := range shown {
 				if i == gitMaxListed {
-					fmt.Fprintf(&sb, "\n    <more count=\"%d\" />", len(wts)-gitMaxListed)
+					fmt.Fprintf(&sb, "\n    <more count=\"%d\" />", len(shown)-gitMaxListed)
 					break
 				}
 				fmt.Fprintf(&sb, "\n    <worktree path=\"%s\" head=\"%s\"", mcp.EscapeAttr(wt.Path), short(wt.Head))
@@ -170,6 +184,9 @@ func gitStatusHandler(ws *workspace.Workspace) mcp.ToolHandler {
 					sb.WriteString(` indexed="true"`)
 				}
 				sb.WriteString(" />")
+			}
+			if n := len(wts) - len(shown); n > 0 {
+				fmt.Fprintf(&sb, "\n    <omitted count=\"%d\" reason=\"pass all_worktrees=true to list them\" />", n)
 			}
 			sb.WriteString("\n  </worktrees>")
 		}
@@ -519,13 +536,16 @@ func gitChangesHandler(ws *workspace.Workspace) mcp.ToolHandler {
 		}
 		gitx.SortChanges(files)
 
-		// Units only where the head side is the file graphin indexed.
+		// Units only where the head side is the file graphin indexed: the
+		// working tree itself, or a commit whose copy of the file is
+		// byte-identical to it — a merged change whose files were not
+		// edited since still maps onto today's units.
 		live := map[string]bool{}
 		if headSHA == "" {
 			for _, f := range files {
 				live[f.Path] = f.Status != "D"
 			}
-		} else if cur, err := r.Commit(ctx, "HEAD"); err == nil && cur == headSHA {
+		} else {
 			var ps []string
 			for _, f := range files {
 				if f.Status != "D" {
@@ -564,8 +584,16 @@ func gitChangesHandler(ws *workspace.Workspace) mcp.ToolHandler {
 			writePR(&sb, pr)
 		}
 		sb.WriteString(notes.String())
-		if headSHA != "" && len(live) == 0 {
-			sb.WriteString("\n  <hint>units are listed only when the head is the checked-out working tree</hint>")
+		if headSHA != "" {
+			stale := 0
+			for _, f := range files {
+				if f.Status != "D" && !live[f.Path] {
+					stale++
+				}
+			}
+			if stale > 0 {
+				fmt.Fprintf(&sb, "\n  <hint>%d file(s) changed again after this head, so their units are not listed; read them at the ref with lines from the patch</hint>", stale)
+			}
 		}
 		const footer = "\n</changes>"
 		omitted := 0
@@ -1101,7 +1129,8 @@ func registerGit(reg *mcp.Registry, ws *workspace.Workspace) {
 		Name:        "git_status",
 		Description: descGitStatus,
 		InputSchema: objSchema(map[string]any{
-			"worktree": map[string]any{"type": "string", "description": "A worktree path; default the indexed one."},
+			"worktree":      map[string]any{"type": "string", "description": "A worktree path; default the indexed one."},
+			"all_worktrees": map[string]any{"type": "boolean", "description": "List every worktree, not only the indexed one and the one asked about."},
 		}, nil),
 		Handler: gitStatusHandler(ws),
 	})

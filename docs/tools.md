@@ -108,6 +108,7 @@ Returns one <git_status> element; parts that need GitHub and could not be fetche
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
+| `all_worktrees` | boolean |  |  | List every worktree, not only the indexed one and the one asked about. |
 | `worktree` | string |  |  | A worktree path; default the indexed one. |
 
 ### git_changes
@@ -116,7 +117,7 @@ What changed between two points, as files and as the units (functions, classes, 
 
 Use it instead of git diff, git show --stat or gh pr diff. Default: this branch's working tree (uncommitted and untracked included) against its merge-base with the default branch. Or pass base/head refs, one commit, or a pull request number.
 
-Returns files with status and line counts, with changed units when the head is the checked-out tree; detail="patch" adds the diff of the files under path.
+Returns files with status and line counts, and the changed units of every file whose head copy matches the checked-out tree; detail="patch" adds the diff of the files under path.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|

@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
@@ -283,6 +285,17 @@ func (r *Runner) Grep(ctx context.Context, sha, pattern string, regex bool) ([]G
 // file in the working tree.
 func (r *Runner) SameAsWorkingTree(ctx context.Context, sha string, paths []string) map[string]bool {
 	res := map[string]bool{}
+	// hash-object fails the whole batch on one missing file: a file deleted
+	// since is simply not the same.
+	kept := paths[:0:0]
+	for _, p := range paths {
+		if fi, err := os.Stat(filepath.Join(r.Root, p)); err == nil && fi.Mode().IsRegular() {
+			kept = append(kept, p)
+		} else {
+			res[p] = false
+		}
+	}
+	paths = kept
 	if len(paths) == 0 {
 		return res
 	}

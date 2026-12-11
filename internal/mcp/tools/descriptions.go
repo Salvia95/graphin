@@ -67,7 +67,7 @@ Returns one <git_status> element; parts that need GitHub and could not be fetche
 
 const descGitChanges = `What changed between two points, as files and as the units (functions, classes, sections) the changed lines belong to — so the next step can follow those units' callers.
 Use it instead of git diff, git show --stat or gh pr diff. Default: this branch's working tree (uncommitted and untracked included) against its merge-base with the default branch. Or pass base/head refs, one commit, or a pull request number.
-Returns files with status and line counts, with changed units when the head is the checked-out tree; detail="patch" adds the diff of the files under path.`
+Returns files with status and line counts, and the changed units of every file whose head copy matches the checked-out tree; detail="patch" adds the diff of the files under path.`
 
 const descGitHistory = `How code got its current shape: the commits that touched one unit's lines, a file or a directory, newest first, each with date, author, subject and pull request.
 Use it instead of git log, git blame or gh pr list. Input: symbol = a name, Type.method or path:line (the unit's own lines are traced), or path; optional range (a..b), since, text (commits that added or removed it).

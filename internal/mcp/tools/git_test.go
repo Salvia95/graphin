@@ -235,3 +235,53 @@ func TestGitDescriptionsStandAlone(t *testing.T) {
 		t.Errorf("git descriptions total %d bytes; keep them under 2400 — they are paid on every turn", total)
 	}
 }
+
+func TestGitChangesUnitsForAnOlderCommit(t *testing.T) {
+	ws, root := gitTestWS(t)
+	// A commit on the branch that touches only c.go, which stays as committed:
+	// its units map onto today's index even though HEAD later moves on.
+	put(t, root, "c.go", "package a\n\nfunc Cee() string {\n\treturn \"changed\"\n}\n")
+	runGit(t, root, "commit", "-q", "-m", "cee", "--", "c.go")
+	runGit(t, root, "commit", "-q", "--allow-empty", "-m", "later")
+	waitFor(t, ws, func() bool { return len(ws.NodesInFiles([]string{"c.go"})["c.go"]) > 0 })
+	out := call(t, gitChangesHandler(ws), `{"commit":"HEAD~1"}`, false)
+	if !strings.Contains(out, `<file path="c.go" status="M"`) || !strings.Contains(out, "Cee") {
+		t.Errorf("an older commit's unchanged file lost its units:\n%s", out)
+	}
+	if strings.Contains(out, "changed again") {
+		t.Errorf("hint for a file that did not change again:\n%s", out)
+	}
+	// One file of the branch commit (a.go) was edited again in the working
+	// tree: no units for it, and the hint says why.
+	old := call(t, gitChangesHandler(ws), `{"commit":"HEAD~2"}`, false)
+	if strings.Contains(old, "<unit") || !strings.Contains(old, "1 file(s) changed again") {
+		t.Errorf("stale file:\n%s", old)
+	}
+}
+
+func TestGitStatusSummarisesWorktrees(t *testing.T) {
+	ws, root := gitTestWS(t)
+	for _, name := range []string{"wt1", "wt2"} {
+		runGit(t, root, "worktree", "add", "-q", filepath.Join(t.TempDir(), name), "main", "--detach")
+	}
+	out := call(t, gitStatusHandler(ws), `{}`, false)
+	if !strings.Contains(out, `<worktrees count="3">`) || strings.Count(out, "<worktree ") != 1 ||
+		!strings.Contains(out, `indexed="true"`) || !strings.Contains(out, `<omitted count="2"`) {
+		t.Errorf("default worktree summary:\n%s", out)
+	}
+	all := call(t, gitStatusHandler(ws), `{"all_worktrees":true}`, false)
+	if strings.Count(all, "<worktree ") != 3 || strings.Contains(all, "<omitted") {
+		t.Errorf("all_worktrees:\n%s", all)
+	}
+}
+
+func waitFor(t *testing.T, ws *workspace.Workspace, ok func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		if ok() {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
