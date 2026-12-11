@@ -1,17 +1,17 @@
 {
   "schema": 1,
-  "version": "0.4.24",
+  "version": "0.4.25",
   "repo": "Salvia95/graphin",
-  "tag": "v0.4.24",
+  "tag": "v0.4.25",
   "platforms": {
     "linux/amd64": {
-      "asset": "graphin_0.4.24_linux_amd64.tar.gz",
-      "sha256": "81b5c96a0a0294dbf341ef58a977ddcf7a6dfd6bb92bce65436f95503b902e72",
+      "asset": "graphin_0.4.25_linux_amd64.tar.gz",
+      "sha256": "e15ea83b40a240aaa02200d4c93154ae2603f45cfc1c79d3430a3220aa2831eb",
       "bin": "graphin"
     },
     "linux/arm64": {
-      "asset": "graphin_0.4.24_linux_arm64.tar.gz",
-      "sha256": "bc274f81613f6ae751ad9c3829eace6b363a0c62c25d2639febe09fc2292afe5",
+      "asset": "graphin_0.4.25_linux_arm64.tar.gz",
+      "sha256": "2072db5c357a91feeba1db2be7c056f50cae3e1851a2148af86a3e5fe89955ce",
       "bin": "graphin"
     }
   },
